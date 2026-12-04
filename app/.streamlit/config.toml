@@ -1,0 +1,18 @@
+[theme]
+primaryColor = "#D96B20"
+backgroundColor = "#F7F4EE"
+secondaryBackgroundColor = "#FFFDF9"
+textColor = "#2A241C"
+font = "sans serif"
+
+[client]
+toolbarMode = "viewer"
+
+[server]
+maxUploadSize = 100
+maxMessageSize = 100
+headless = true
+
+[browser]
+gatherUsageStats = false
+

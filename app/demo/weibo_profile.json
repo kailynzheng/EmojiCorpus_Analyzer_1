@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "name": "Synthetic Weibo example",
+  "platform": "weibo",
+  "platform_name": "Weibo",
+  "native_emoji": ["[演示丸子]", "[演示花]"],
+  "synthetic": true
+}

@@ -1,0 +1,9 @@
+{"comment_id":"demo-c1","note_id":"demo-note-1","level":1,"parent_comment_id":"","content":"这张图值得保存[样例灯R]。","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c2","note_id":"demo-note-1","level":2,"parent_comment_id":"demo-c1","content":"补充一个例子😂。","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c3","note_id":"demo-note-1","level":2,"parent_comment_id":"demo-c2","content":"[样例灯R]","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c4","note_id":"demo-note-1","level":2,"parent_comment_id":"not-collected","content":"另一个讨论[样例花R]。","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c5","note_id":"demo-note-2","level":1,"parent_comment_id":"","content":"","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c6","note_id":"demo-note-2","level":2,"parent_comment_id":"demo-c5","content":"缺席的上文[样例花R]。","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c7","note_id":"demo-note-3","level":2,"parent_comment_id":"demo-c1","content":"误接例[样例花R]。","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c8","note_id":"demo-note-4","level":1,"parent_comment_id":"","content":"#园艺[话题]# 一条评论🌿。","nickname":"Synthetic comment creator"}
+{"comment_id":"demo-c9","note_id":"not-collected","level":1,"parent_comment_id":"","content":"无笔记示例😂","nickname":"Synthetic comment creator"}

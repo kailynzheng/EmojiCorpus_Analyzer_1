@@ -1,0 +1,7 @@
+{"id":"x1","role":"post","domains":["Notebook"],"text":"今天把配方记在这里[演示丸子R]。#演示手帐#"}
+{"id":"x2","role":"post","domains":["Color"],"text":"[演示花R]配色有两种😂😂。#演示色彩#"}
+{"id":"x3","role":"post","domains":["Notebook"],"text":"仅保留文字和替代标记[演示丸子]。#演示手帐#"}
+{"id":"xc1","role":"comment","post_id":"x1","text":"能不能再加桂花[演示丸子R]？"}
+{"id":"xc2","role":"comment","post_id":"x2","text":"双份收藏[演示丸子R] [演示丸子R]😂！"}
+{"id":"xr1","role":"reply","post_id":"x1","parent_id":"xc1","text":"我试过[演示花R]，颜色淡一点。"}
+{"id":"xr2","role":"reply","post_id":"x2","parent_id":"xc2","text":"想保存这张图[演示花R][演示丸子R]。"}

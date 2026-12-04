@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "name": "Synthetic RedNote example",
+  "platform": "rednote",
+  "platform_name": "RedNote",
+  "native_emoji": ["[演示丸子R]", "[演示花R]"],
+  "synthetic": true
+}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.streamlit/secrets.toml
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite3
+data/
+runtime/
+assets/models/
+assets/emoji/

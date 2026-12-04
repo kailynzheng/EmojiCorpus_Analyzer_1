@@ -1,0 +1,9 @@
+id,role,post_id,parent_id,domains,text
+w1,post,,,Kitchen,今晚试做桂花丸子[演示丸子][演示丸子]😂。#演示厨房#
+w2,post,,,Plants,[演示花]这句放在开头。#演示植物#
+w3,post,,,Kitchen,这一行只有文字。#演示厨房#
+wc1,comment,w1,,,味道真好[演示丸子]！
+wc2,comment,w1,,,下回试试这个提议[演示丸子R]。
+wc3,comment,w2,,,开得好看😂！
+wr1,reply,w1,wc1,,我也想做[演示丸子]，再加一点桂花。
+wr2,reply,w2,unavailable,,只留一个表情[演示花]。
