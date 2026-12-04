@@ -19,7 +19,8 @@ Native platform exports with different fields must first be converted to normali
 
 On macOS, indexes and tokenization data are stored by default in `~/Library/Application Support/EmojiCorpus_Analyzer_1`. Set `ECA_DATA_HOME` to use another local directory. The [privacy-screened 200-record-per-platform demonstration datasets](../datasets/README.md), platform profiles, and required PNG images are in `../datasets/`; each profile maps native emoji labels to its image files.
 
-All rights are reserved. Prior written permission is required before running,
-using, copying, modifying, distributing, deploying, or publishing this
-software. Permission requests may be sent to `kailynzheng313@gmail.com`; see
-the repository-root `LICENSE` file for the complete terms.
+All rights are reserved. The software may be used only for non-commercial
+academic research, research analysis, or teaching, and only after prior
+written permission has been obtained. Commercial use is prohibited.
+Permission requests may be sent to `kailynzheng313@gmail.com`; see the
+repository-root `LICENSE` file for the complete terms.

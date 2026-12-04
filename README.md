@@ -17,6 +17,20 @@ either platform or its users.
 微博、小红书演示样本各 200 条。公开样本仅用于展示检索和分析流程，不是平台代表性
 样本，不应被用于用户画像、身份推断或联系原作者。
 
+## Interface preview
+
+### Corpus import
+
+![Corpus import screen](docs/images/app-home.png)
+
+### Corpus overview
+
+![Corpus overview using the 200-text public Weibo demonstration sample](docs/images/corpus-overview.png)
+
+### Emoji frequency
+
+![Emoji frequency analysis using the 200-text public Weibo demonstration sample](docs/images/emoji-frequency.png)
+
 ## Repository contents
 
 - `app/`: analyzer application, synthetic examples, tests, and import guide.
@@ -78,13 +92,14 @@ complete anonymization; see `PRIVACY.md` and `datasets/README.md` before use.
 
 ## License
 
-All rights are reserved. Running, using, copying, modifying, distributing,
-deploying, publishing, or incorporating this software into another project
-requires prior written permission.
+All rights are reserved. The software is available only for non-commercial
+academic research, research analysis, and teaching, and only after prior
+written permission has been obtained. Commercial use is prohibited.
 
 To request permission, email `kailynzheng313@gmail.com` with the intended user
-or organization, purpose, project, duration, distribution plan, and any
-commercial connection. See `LICENSE` for the complete terms.
+or organization, the academic research project or course, purpose, duration,
+and distribution plan, and confirm that the proposed use is non-commercial.
+See `LICENSE` for the complete terms.
 
 The DLUT Chinese Emotion Ontology is not bundled. The application only provides
 a local importer; obtain the resource from its official page and follow its

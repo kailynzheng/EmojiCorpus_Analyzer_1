@@ -1,4 +1,4 @@
-PROPRIETARY LICENSE
+PROPRIETARY NON-COMMERCIAL ACADEMIC LICENSE
 
 Copyright © 2026 EmojiCorpus_Analyzer_1 author. All Rights Reserved.
 
@@ -9,13 +9,14 @@ written permission from the copyright holder. Publication of the source code
 does not place it in the public domain and does not make it open-source
 software.
 
-2. Prior Written Permission Required
+2. Permitted Purposes and Prior Written Permission
 
-Prior written permission is required before any person or organization may:
+The copyright holder may authorize use solely for non-commercial academic
+research, research analysis, or teaching. Prior written permission is required
+before any person or organization may:
 
 - run or execute the software;
-- use the software for research, teaching, evaluation, testing, demonstration,
-  personal, institutional, nonprofit, or commercial purposes;
+- use the software for academic research, research analysis, or teaching;
 - copy, reproduce, download for use, modify, translate, adapt, or create
   derivative works from the software;
 - distribute, sublicense, publish, upload, mirror, sell, rent, or otherwise
@@ -29,32 +30,40 @@ Permission for one purpose, person, project, organization, or period does not
 imply permission for any other purpose, person, project, organization, or
 period. Any permission may be subject to additional written conditions.
 
-3. Permission Requests
+3. Commercial Use Prohibited
+
+Commercial use is prohibited. This includes use for commercial advantage,
+monetary compensation, paid consulting, corporate research or analysis,
+commercial products or services, advertising, marketing, or any other
+for-profit purpose. A proposed use with a commercial purpose or commercial
+connection is outside the permissions available under this license.
+
+4. Permission Requests
 
 To request permission, email:
 
 kailynzheng313@gmail.com
 
-Describe the intended user or organization, purpose, project, duration,
-distribution plan, and whether the proposed use has any commercial connection.
-Permission is granted only when an affirmative written authorization is
-received from this address or from another representative expressly designated
-by the copyright holder.
+Describe the intended user or organization, academic research project or
+course, purpose, duration, and distribution plan, and confirm that the proposed
+use is non-commercial. Permission is granted only when an affirmative written
+authorization is received from this address or from another representative
+expressly designated by the copyright holder.
 
-4. GitHub Functionality
+5. GitHub Functionality
 
 If this repository is made public on GitHub, viewing and forking that occurs
 solely through functionality authorized by GitHub's Terms of Service does not
 grant any additional right to run, modify, distribute, deploy, publish, or
 otherwise use the software.
 
-5. Third-Party Components
+6. Third-Party Components
 
 Third-party libraries and dependencies remain subject to their own licenses.
 This license applies only to rights that the copyright holder is legally able
 to license.
 
-6. No Warranty
+7. No Warranty
 
 To the maximum extent permitted by law, the software is provided "AS IS",
 without warranties or conditions of any kind. The copyright holder is not
