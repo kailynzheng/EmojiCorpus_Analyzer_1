@@ -36,12 +36,14 @@ either platform or its users.
 - `app/`: analyzer application, synthetic examples, tests, and import guide.
 - `datasets/`: paired public demonstration records, profiles, required PNG
   assets, and a checksum manifest.
-- `tools/build_public_sample.py`: deterministic release-building method for
-  maintainers who possess the non-public 5,000-record parent dataset.
+- `tools/build_public_sample.py`: maintainer utility for rebuilding the
+  privacy-screened public demonstration sample from non-public source
+  collections.
 - `PRIVACY.md`: release safeguards and the process for reporting residual
   identifying information.
 
-The academic paper and the 5,000-record parent datasets are not included.
+The full source corpora are not distributed. The associated paper is available
+as [arXiv:2612.07075](https://arxiv.org/abs/2612.07075).
 
 ## Install and run
 
@@ -90,16 +92,34 @@ account identifiers, access tokens, identity-number patterns, phone numbers,
 street addresses, and account mentions. Automated masking cannot guarantee
 complete anonymization; see `PRIVACY.md` and `datasets/README.md` before use.
 
+## Citation
+
+Use of this software requires citation of the associated paper:
+
+> Chuyue Zheng, Xiaodong Yang, and Bingkun Yu (2026). *EmojiCorpusAnalyzer
+> (ECA): An Index and Retrieval Workbench for Emoji in Chinese Social-Media
+> Corpora.* [arXiv:2612.07075](https://arxiv.org/abs/2612.07075).
+
+```bibtex
+@misc{zheng2026emojicorpusanalyzer,
+  author        = {Chuyue Zheng and Xiaodong Yang and Bingkun Yu},
+  title         = {EmojiCorpusAnalyzer (ECA): An Index and Retrieval Workbench for Emoji in Chinese Social-Media Corpora},
+  year          = {2026},
+  eprint        = {2612.07075},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.IR},
+  url           = {https://arxiv.org/abs/2612.07075}
+}
+```
+
+GitHub-compatible citation metadata is also provided in `CITATION.cff`.
+
 ## License
 
-All rights are reserved. The software is available only for non-commercial
-academic research, research analysis, and teaching, and only after prior
-written permission has been obtained. Commercial use is prohibited.
-
-To request permission, email `kailynzheng313@gmail.com` with the intended user
-or organization, the academic research project or course, purpose, duration,
-and distribution plan, and confirm that the proposed use is non-commercial.
-See `LICENSE` for the complete terms.
+Prior written approval is not required. The software may be used only for
+non-commercial academic research, non-commercial research analysis, and
+teaching. Every permitted use must cite the paper above. Commercial use is
+prohibited. See `LICENSE` for the complete terms.
 
 The DLUT Chinese Emotion Ontology is not bundled. The application only provides
 a local importer; obtain the resource from its official page and follow its

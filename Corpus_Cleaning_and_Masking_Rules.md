@@ -4,11 +4,11 @@ Release date: 2026-12-04.
 
 ## Source and sampling
 
-The public release is derived from a non-public paired demonstration collection
-of 5,000 Weibo posts and 5,000 RedNote notes. It selects 200 paired rows with a
-fixed seed (`20261204`) using proportional stratified random sampling by the
-total number of detected formal emoji occurrences. The same source-row indexes
-are selected on both sides, preserving equal emoji totals within every pair.
+The public release is derived from non-public paired source collections. It
+selects 200 paired rows with a fixed seed (`20261204`) using proportional
+stratified random sampling by the total number of detected formal emoji
+occurrences. The same source-row indexes are selected on both sides, preserving
+equal emoji totals within every pair.
 
 The public sample is not representative of either platform. It is intended to
 exercise retrieval and analysis functions across a range of emoji counts.
@@ -33,5 +33,5 @@ are replaced with `@用户`. Emoji forms and the surrounding non-matched text ar
 otherwise retained. Release checks verify record schema, paired emoji totals,
 profile mappings, image format, and SHA-256 checksums.
 
-The implementation is in `tools/build_public_sample.py`. The parent 5,000-record
-dataset is not distributed.
+The implementation is in `tools/build_public_sample.py`. The source collections
+are not distributed.

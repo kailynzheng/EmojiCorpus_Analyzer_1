@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the associated paper."
+title: "EmojiCorpusAnalyzer (ECA)"
+type: software
+authors:
+  - family-names: Zheng
+    given-names: Chuyue
+  - family-names: Yang
+    given-names: Xiaodong
+  - family-names: Yu
+    given-names: Bingkun
+repository-code: "https://github.com/kailynzheng/EmojiCorpus_Analyzer_1"
+url: "https://arxiv.org/abs/2612.07075"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Zheng
+      given-names: Chuyue
+    - family-names: Yang
+      given-names: Xiaodong
+    - family-names: Yu
+      given-names: Bingkun
+  title: "EmojiCorpusAnalyzer (ECA): An Index and Retrieval Workbench for Emoji in Chinese Social-Media Corpora"
+  year: 2026
+  journal: arXiv
+  identifiers:
+    - type: other
+      value: "arXiv:2612.07075"
+  url: "https://arxiv.org/abs/2612.07075"

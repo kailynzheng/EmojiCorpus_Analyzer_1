@@ -1,8 +1,8 @@
 """Build the paired, privacy-screened 200-record public demonstration sample.
 
-The source 5,000-record release is intentionally not part of the public
-repository. Pass its local folder with --source-root. The output folder must be
-empty so an existing release cannot be overwritten accidentally.
+The non-public source collections are intentionally not part of this
+repository. Pass their local folder with --source-root. The output folder must
+be empty so an existing release cannot be overwritten accidentally.
 """
 
 from __future__ import annotations
