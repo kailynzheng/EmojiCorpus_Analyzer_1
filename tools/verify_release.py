@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
-import hashlib
+import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import sys
+import unicodedata
 
 from PIL import Image
 import regex
+
+from build_public_sample import emoji_digest, mask_text, screen_metadata, sha256
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / "datasets"
 APP = ROOT / "app"
+sys.path.insert(0, str(APP))
+from utils.emoji_parser import detect_sequences, occurrence_attributes, parse_emojis
 SIDES = ("weibo", "rednote")
 EXPECTED_RECORDS = 200
 
@@ -32,74 +38,153 @@ HIGH_CONFIDENCE_PRIVATE = {
 MENTION = regex.compile(r"[@＠][^\s:：，,。！？!?；;（）()【】\[\]<>#]{1,48}")
 
 
-def sha256(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+SEPARATED_NUMBER = regex.compile(r"(?<!\d)\d(?:[\p{Cf}\h()_-]*\d){9,18}(?!\d)")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def unique_object(pairs: list[tuple]) -> dict:
+    result = dict(pairs)
+    require(len(result) == len(pairs), "Duplicate JSON key")
+    return result
+
+
+def load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
 
 
 def read_rows(path: Path, side: str) -> list[dict]:
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    assert len(rows) == EXPECTED_RECORDS, (path, len(rows))
-    for number, row in enumerate(rows, 1):
-        assert set(row) == {"id", "role", "text"}, (path, number)
-        assert row["id"] == f"{side}-{number:05d}", row["id"]
-        assert row["role"] == "post" and isinstance(row["text"], str) and row["text"].strip()
-        for label, pattern in HIGH_CONFIDENCE_PRIVATE.items():
-            assert not pattern.search(row["text"]), (path, number, label)
-        assert all(match.group() == "@用户" for match in MENTION.finditer(row["text"])), (path, number, "mention")
+    rows = [json.loads(s, object_pairs_hook=unique_object)
+            for s in path.read_text(encoding="utf-8").splitlines() if s.strip()]
+    require(len(rows) == EXPECTED_RECORDS, f"{side}: unexpected record count")
+    for n, row in enumerate(rows, 1):
+        ref = f"{side}-{n:05d}"
+        require(set(row) == {"id", "role", "text"} and row["id"] == ref
+                and row["role"] == "post" and isinstance(row["text"], str)
+                and bool(row["text"].strip()), f"{ref}: incorrect record schema or ID")
     return rows
 
 
-def verify_profile(path: Path, manifest: dict) -> dict:
-    profile = json.loads(path.read_text(encoding="utf-8"))
-    assert profile["schema_version"] == 1
-    assert profile["synthetic"] is False
-    assert set(profile["native_emoji_images"]).issubset(profile["native_emoji"])
-    image_root = path.parent / "emoji_images"
+def check_text(text: str, forms: set[str], ref: str) -> None:
+    for name, pattern in HIGH_CONFIDENCE_PRIVATE.items():
+        require(not pattern.search(text), f"{ref}: possible {name}")
+    mentions = list(MENTION.finditer(text))
+    require(all(m.group() == "@用户" for m in mentions)
+            and len(mentions) == text.count("@") + text.count("＠"),
+            f"{ref}: unchecked mention")
+    # Independent check across emoji boundaries, including non-ASCII digits.
+    pieces, offset = [], 0
+    for item in parse_emojis(text, forms):
+        if item.is_formal:
+            pieces.append(text[offset:item.start])
+            offset = item.end
+    pieces.append(text[offset:])
+    joined = unicodedata.normalize("NFKC", "".join(pieces))
+    require(not SEPARATED_NUMBER.search(joined), f"{ref}: possible split number")
+    cleaned, edits = mask_text(text, forms, parse_emojis)
+    require(cleaned == text, f"{ref}: unresolved masking rules {sorted(edits)}")
+
+
+def verify_profile(path: Path, info: dict) -> set[str]:
+    profile = load(path)
+    require(set(profile) == {"schema_version", "name", "platform", "platform_name",
+                             "native_emoji", "native_emoji_images", "synthetic"}
+            and profile["schema_version"] == 1 and profile["synthetic"] is False,
+            "Unexpected platform profile")
+    forms = set(profile["native_emoji"])
+    mapping = profile["native_emoji_images"]
+    require(set(mapping) == forms and len(forms) == info["native_emoji_forms"]
+            == len(profile["native_emoji"]), "Invalid emoji mapping")
+    image_root = (path.parent / "emoji_images").resolve()
     mapped_files = set()
-    for relative in profile["native_emoji_images"].values():
+    for relative in set(mapping.values()):
         image = (path.parent / relative).resolve()
-        assert image.is_relative_to(image_root.resolve())
-        assert image.is_file() and image.suffix.lower() == ".png", image
+        require(bool(regex.fullmatch(r"emoji_images/[a-f0-9]{24}\.png", relative))
+                and image.parent == image_root and image.is_file(), "Unexpected asset path")
         with Image.open(image) as opened:
-            assert opened.format == "PNG", image
+            require(opened.format == info["image_format"] == "PNG", "Expected PNG")
             opened.verify()
         mapped_files.add(image)
-    actual_files = set(image_root.glob("*"))
-    assert actual_files == mapped_files
-    assert len(actual_files) == manifest["image_files"]
-    return profile
+    require(mapped_files == set(image_root.iterdir())
+            and len(mapped_files) == info["image_files"], "Asset inventory mismatch")
+    return forms
 
 
-def main() -> None:
-    manifest = json.loads((DATASETS / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["sample_size_per_platform"] == EXPECTED_RECORDS
-    assert len(manifest["sampling"]["selected_source_rows_one_based"]) == EXPECTED_RECORDS
+def positions(text: str, forms: set[str]) -> tuple:
+    tokens = parse_emojis(text, forms)
+    formal = [token for token in tokens if token.is_formal]
+    return (tokens, [occurrence_attributes(text, m, formal) for m in formal],
+            detect_sequences(text, formal))
 
-    rows = {}
-    profiles = {}
+
+def verify(folder: Path, baseline: Path | None = None) -> None:
+    manifest = load(folder / "manifest.json")
+    require(set(manifest) == {"release", "release_date", "privacy_review_date",
+                              "sample_size_per_platform", "sampling", "privacy", "platforms"}
+            and set(manifest["sampling"]) == {"method", "seed", "sampled_texts_per_occurrence_count"}
+            and set(manifest["platforms"]) == set(SIDES)
+            and manifest["sample_size_per_platform"] == EXPECTED_RECORDS
+            and manifest["privacy"] == screen_metadata(), "Unexpected public manifest")
+
+    counts = {}
     for side in SIDES:
-        records_path = DATASETS / side / "records.jsonl"
-        profile_path = DATASETS / side / "profile.json"
-        side_manifest = manifest["platforms"][side]
-        assert sha256(records_path) == side_manifest["records_sha256"]
-        assert sha256(profile_path) == side_manifest["profile_sha256"]
-        rows[side] = read_rows(records_path, side)
-        profiles[side] = verify_profile(profile_path, side_manifest)
+        data_path = folder / side / "records.jsonl"
+        profile_path = folder / side / "profile.json"
+        info = manifest["platforms"][side]
+        fields = {"records", "records_sha256", "profile_sha256", "privacy_edits",
+                  "records_masked_this_pass", "emoji_spans_sha256", "native_emoji_forms",
+                  "image_files", "image_format"}
+        require(set(info) in (fields, fields | {"previous_privacy_edits"})
+                and info["records"] == EXPECTED_RECORDS, f"{side}: unexpected metadata")
+        for key in ("privacy_edits", "previous_privacy_edits"):
+            require(all(label in manifest["privacy"]["rules"] and type(n) is int and n >= 0
+                        for label, n in info.get(key, {}).items()), f"{side}: invalid edit totals")
+        require(sha256(data_path) == info["records_sha256"]
+                and sha256(profile_path) == info["profile_sha256"], f"{side}: checksum mismatch")
+        rows = read_rows(data_path, side)
+        forms = verify_profile(profile_path, info)
+        require(emoji_digest(rows, forms, parse_emojis) == info["emoji_spans_sha256"],
+                f"{side}: emoji forms or offsets changed")
+        counts[side] = []
+        seen = set()
+        for row in rows:
+            check_text(row["text"], forms, row["id"])
+            tokens = parse_emojis(row["text"], forms)
+            counts[side].append(sum(m.is_formal for m in tokens))
+            seen.update(m.raw_form for m in tokens if m.emoji_class == "platform")
+        require(seen == forms, f"{side}: inconsistent platform emoji inventory")
 
-    sys.path.insert(0, str(APP))
-    from utils.emoji_parser import parse_emojis
+        if baseline is not None:
+            original = read_rows(baseline / side / "records.jsonl", side)
+            require(sha256(baseline / side / "profile.json") == info["profile_sha256"],
+                    f"{side}: baseline profile changed")
+            edits = Counter()
+            changed = 0
+            for old, new in zip(original, rows, strict=True):
+                a, b, ref = old["text"], new["text"], new["id"]
+                expected, hits = mask_text(a, forms, parse_emojis)
+                require(b == expected and len(a) == len(b)
+                        and len(a.encode()) == len(b.encode()), f"{ref}: unexpected text edit")
+                require(positions(a, forms) == positions(b, forms), f"{ref}: emoji context changed")
+                edits.update(hits)
+                changed += a != b
+            require(edits == info["privacy_edits"] and changed == info["records_masked_this_pass"],
+                    f"{side}: incorrect masking totals")
 
-    inventories = {side: set(profiles[side]["native_emoji"]) for side in SIDES}
-    for position, pair in enumerate(zip(rows["weibo"], rows["rednote"], strict=True), 1):
-        counts = [
-            sum(match.is_formal for match in parse_emojis(row["text"], inventories[side]))
-            for side, row in zip(SIDES, pair, strict=True)
-        ]
-        assert counts[0] == counts[1], (position, counts)
-
-    print("Verified 200 paired records per platform, privacy patterns, checksums, profiles, and PNG assets.")
+    require(counts["weibo"] == counts["rednote"], "Pairwise emoji counts differ")
+    histogram = {str(k): v for k, v in Counter(counts["weibo"]).items()}
+    require(histogram == manifest["sampling"]["sampled_texts_per_occurrence_count"],
+            "Incorrect sampling distribution")
+    print(f"Verified {EXPECTED_RECORDS} pairs, {sum(counts['weibo'])} formal emoji per platform.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--datasets", type=Path, default=DATASETS)
+    parser.add_argument("--baseline", type=Path, help="Earlier datasets directory for comparison")
+    args = parser.parse_args()
+    verify(args.datasets, args.baseline)
