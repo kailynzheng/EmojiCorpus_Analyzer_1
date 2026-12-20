@@ -2,6 +2,14 @@
 
 Release date: 2026-12-04.
 
+> **Restricted data.** The software's MIT License excludes this directory.
+> You may use these samples locally for non-commercial demonstration,
+> testing and evaluation of ECA. Other uses, including independent research,
+> publication, redistribution and AI model training, fine-tuning or evaluation,
+> require [prior written permission](DATA_LICENSE.md#requesting-permission).
+> Commercial use is prohibited. Read the [Restricted Data License](DATA_LICENSE.md)
+> and the [privacy guidance](../PRIVACY.md) before using these files.
+
 This folder contains 200 Weibo texts and 200 RedNote texts selected as paired,
 privacy-screened demonstration inputs for EmojiCorpus_Analyzer_1. The sample is
 not representative of either platform.
@@ -24,6 +32,3 @@ The two sides were sampled using the same parent-row positions and retain equal
 total formal emoji counts at each paired position. This construction supports a
 software consistency demonstration; it does not support platform prevalence or
 population-level comparison.
-
-Before using the files, read `../PRIVACY.md` for the release safeguards,
-limitations of automated masking, and the reporting process.
