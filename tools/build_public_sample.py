@@ -1,8 +1,8 @@
 """Build the paired, privacy-screened 200-record public demonstration sample.
 
-The non-public source collections are intentionally not part of this
-repository. Pass their local folder with --source-root. The output folder must
-be empty so an existing release cannot be overwritten accidentally.
+The input root contains a datasets/ directory. Use --rescreen to retain the
+exact published sample, with no new sampling or image conversion. Only write
+to a fresh directory. Review the result before publishing it.
 """
 
 from __future__ import annotations
@@ -16,6 +16,8 @@ from pathlib import Path
 import random
 import shutil
 import sys
+from datetime import date
+import unicodedata
 
 from PIL import Image
 import regex
@@ -124,21 +126,108 @@ def read_jsonl(path: Path) -> list[dict]:
     return rows
 
 
-def mask_text(text: str, native_forms: set[str], parse_emojis) -> tuple[str, Counter]:
-    edits: Counter = Counter()
-    for label, pattern, replacement in MASK_RULES:
-        def replace(match: regex.Match) -> str:
-            retained_emoji = "".join(
-                item.raw_form for item in parse_emojis(match.group(), native_forms)
-                if item.is_formal
-            )
-            updated = retained_emoji + replacement if label == "mentions" else replacement + retained_emoji
-            if match.group() != updated:
-                edits[label] += 1
-            return updated
 
-        text = pattern.sub(replace, text)
-    return text, edits
+# Each protected code point takes one position in the detection view.
+# Digits in keycaps and text in native emoji must never be redacted.
+EMOJI_SLOT = "\ufffc"
+MASK_CHARS = ("X", "×", "＊", "\U00010101")
+DIGIT_GAP = r"[\h\p{Cf}\ufffc·._()\-–—]*+"
+CONTACT = r"(?:微信(?:订购|联系)?号?|微讯|微芯|[v薇]信|vx|wx|wechat(?:\h*id)?|qq号?|小红书号|微博号|抖音号|用户名|账号|用户id|uid)"
+CONTACT_RUN = (rf"(?<!\d)(?!(?:\d{{1,3}}[- ])?20\d{{2}}[./-]\d{{1,2}}[./-]\d{{1,2}}(?!\d))"
+               rf"\d(?:{DIGIT_GAP}\d){{9,18}}(?!\d)")
+
+# Match labels, never the actual values found in a particular release.
+EXTRA_RULES = (
+    ("split_number", regex.compile(CONTACT_RUN)),
+    ("split_account", regex.compile(
+        rf"(?i){CONTACT}\h*[:=]?\h*\K(?=[a-z0-9])(?=[a-z0-9._\-\ufffc]{{4,}})"
+        r"[a-z0-9][a-z0-9._\-\ufffc]{3,}"
+    )),
+    ("contact_handle", regex.compile(
+        rf"(?i){CONTACT}[^\r\n]{{0,40}}?{CONTACT_RUN}"
+        r"[\h,/:|\ufffc]+\K[a-z][a-z0-9._\-]{3,}"
+    )),
+    ("other_links", regex.compile(
+        r"(?i)(?:xhslink\.com|xiaohongshu\.com|weibo\.(?:com|cn)|rednote\.com|t\.cn)/[a-z0-9_?&=%./+\-]+"
+    )),
+    ("address_field", regex.compile(
+        r"(?:地址|住址|位置|校址|收货地)[】\]]?\h*:\h*\K(?!〈\*〉)[^\r\n#]{3,120}"
+    )),
+    ("unit_number", regex.compile(
+        r"(?im)^\h*\K[a-z]?\d{2,6}[a-z]?(?:号铺|铺|室|号房|号档口)(?=\h|$)"
+    )),
+    ("source_credit", regex.compile(r"(?im)来源:\h*[^|\r\n]{1,20}\|\h*\K[^\r\n|,。]{2,30}")),
+    ("named_channel", regex.compile(r"(?i)详见\K\p{Han}{2,16}\([a-z][a-z0-9_\-]{4,30}\)")),
+    ("platform_search", regex.compile(
+        r"(?i)(?:github|微博|小红书|抖音|公众号)(?:上)?搜(?:索)?\h*[:=]?\h*\K[a-z0-9][a-z0-9_.\-]{2,}"
+    )),
+    ("creator_list", regex.compile(r"(?:推荐[^\r\n:]{0,12})?博主:\h*\K[^\r\n#]{2,120}")),
+    ("account_tag", regex.compile(r"#\K(?=[a-zA-Z0-9_\-]*\d)[a-zA-Z0-9_\-]{3,25}(?=的[\p{Han}]{2,8})")),
+    ("profile_tag", regex.compile(r"(?i)(?<=\|)[a-z]{3,}(?=摄影\|)|(?<=\|)[a-z][a-z0-9_.\-]*\.[a-z]{2,}(?=\|)")),
+    ("self_intro", regex.compile(
+        r"(?:我是|我叫|叫我)\K(?:\p{Han}{2,4}[A-Za-z]{2,18}(?=[,。! ]|$)"
+        r"|\p{Han}{2,4}(?=,(?:是一位|全网|今年|一名))|[a-zA-Z][a-zA-Z0-9_.\-]{2,}(?=,))"
+    )),
+    ("child_alias", regex.compile(r"(?<![a-zA-Z])[a-zA-Z]{3,15}(?=就说|接着说)")),
+)
+
+# A byline or self-introduction can recur later without an @ sign.
+# Restrict propagation to exact repetitions within the same text.
+ALIAS_CUES = (
+    regex.compile(r"我是深耕[^\r\n,]{1,16}的\K(\p{Han})\1(?=\ufffc|[,!])"),
+    regex.compile(r"有人问\K(\p{Han})\1(?=学)"),
+    regex.compile(r"超人\K\p{Han}妈(?=[!。\s])"),
+    regex.compile(r"(?m)^(\p{Han})\1(?=在最近的咨询中)"),
+    regex.compile(r"【\K\p{Han}{2,3}(?=讲绘本】)"),
+)
+
+
+def emoji_signature(text: str, native_forms: set[str], parse_emojis) -> list[tuple]:
+    return [(m.emoji_class, m.raw_form, m.start, m.end)
+            for m in parse_emojis(text, native_forms) if m.is_formal]
+
+
+def mask_text(text: str, native_forms: set[str], parse_emojis) -> tuple[str, Counter]:
+    """Mask in place in a copy. Never normalize the released text or move emoji."""
+    signature = emoji_signature(text, native_forms, parse_emojis)
+    protected = {i for _, _, lo, hi in signature for i in range(lo, hi)}
+    def fold(ch: str) -> str:
+        folded = unicodedata.normalize("NFKC", ch)
+        return folded if len(folded) == 1 else ch
+
+    view = "".join(EMOJI_SLOT if i in protected else fold(ch) for i, ch in enumerate(text))
+    chars = list(text)
+    edits = Counter()
+
+    def cover(label: str, start: int, end: int) -> None:
+        change = False
+        for i in range(start, end):
+            ch = text[i]
+            if i in protected or ch.isspace() or ch in "。！？!?；;…":
+                continue
+            masked = MASK_CHARS[len(ch.encode("utf-8")) - 1]
+            if chars[i] != masked:
+                chars[i] = masked
+                change = True
+        if change:
+            edits[label] += 1
+
+    for label, pattern, _ in MASK_RULES:
+        for match in pattern.finditer(text):
+            if match.group() != "@用户" and not match.group().startswith(MASK):
+                cover(label, *match.span())
+    for label, pattern in EXTRA_RULES:
+        for match in pattern.finditer(view):
+            cover(label, *match.span())
+    for cue in ALIAS_CUES:
+        for match in cue.finditer(view):
+            for occurrence in regex.finditer(regex.escape(match.group()), view):
+                cover("contextual_alias", *occurrence.span())
+
+    cleaned = "".join(chars)
+    if emoji_signature(cleaned, native_forms, parse_emojis) != signature:
+        raise ValueError("Redaction would change an emoji or its position")
+    return cleaned, edits
 
 
 def allocate_quotas(strata: dict[int, list[int]], total: int, population: int) -> dict[int, int]:
@@ -207,12 +296,31 @@ def convert_images(
     return result
 
 
+def screen_metadata() -> dict:
+    return {
+        "mask_by_utf8_width": list(MASK_CHARS),
+        "legacy_markers": [MASK, "@用户"],
+        "rules": [label for label, _, _ in MASK_RULES] +
+                 [label for label, _ in EXTRA_RULES] + ["contextual_alias"],
+    }
+
+
+def emoji_digest(rows: list[dict], forms: set[str], parse_emojis) -> str:
+    signatures = [emoji_signature(row["text"], forms, parse_emojis) for row in rows]
+    data = json.dumps(signatures, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=RELEASE_ROOT / "datasets")
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--rescreen", action="store_true",
+                        help="Screen a previously released sample in its current order")
+    parser.add_argument("--date", type=date.fromisoformat, default=date.today(),
+                        help="Review or release date in YYYY-MM-DD format")
     args = parser.parse_args()
 
     source_root = args.source_root.expanduser().resolve()
@@ -226,28 +334,42 @@ def main() -> None:
     sides = ("weibo", "rednote")
     rows = {side: read_jsonl(source_root / "datasets" / side / "records.jsonl") for side in sides}
     profiles = {side: read_json(source_root / "datasets" / side / "profile.json") for side in sides}
-    chosen, sampled_distribution = selected_indices(rows, profiles, args.size, args.seed)
+    if args.rescreen:
+        previous = read_json(source_root / "datasets" / "manifest.json")
+        if any(len(rs) != args.size for rs in rows.values()):
+            raise ValueError("Cannot resize a sample during a privacy review")
+        for side in sides:
+            folder = source_root / "datasets" / side
+            info = previous["platforms"][side]
+            if (sha256(folder / "records.jsonl") != info["records_sha256"]
+                    or sha256(folder / "profile.json") != info["profile_sha256"]):
+                raise ValueError(f"Unexpected input checksum for {side}")
+            if any(r["id"] != f"{side}-{n:05d}" for n, r in enumerate(rows[side], 1)):
+                raise ValueError(f"Invalid public identifiers for {side}")
+        chosen = list(range(args.size))
+        # Copy aggregate information only. Do not publish a source-to-sample map.
+        sampling = {k: previous["sampling"][k] for k in
+                    ("method", "seed", "sampled_texts_per_occurrence_count")}
+    else:
+        chosen, sampled_distribution = selected_indices(rows, profiles, args.size, args.seed)
+        sampling = {
+            "method": "paired proportional stratified random sample by total formal emoji occurrences",
+            "seed": args.seed,
+            "sampled_texts_per_occurrence_count": {
+                str(key): value for key, value in sorted(sampled_distribution.items())
+            },
+        }
 
     sys.path.insert(0, str(APP_ROOT))
     from utils.emoji_parser import parse_emojis
 
     manifest: dict[str, object] = {
         "release": "EmojiCorpus_Analyzer_1 public demonstration sample",
-        "release_date": "2026-12-04",
+        "release_date": previous["release_date"] if args.rescreen else args.date.isoformat(),
+        "privacy_review_date": args.date.isoformat(),
         "sample_size_per_platform": args.size,
-        "sampling": {
-            "method": "paired proportional stratified random sample by total formal emoji occurrences",
-            "seed": args.seed,
-            "selected_source_rows_one_based": [index + 1 for index in chosen],
-            "sampled_texts_per_occurrence_count": {
-                str(key): value for key, value in sorted(sampled_distribution.items())
-            },
-        },
-        "privacy": {
-            "replacement": MASK,
-            "mention_replacement": "@用户",
-            "rules": [label for label, _, _ in MASK_RULES],
-        },
+        "sampling": sampling,
+        "privacy": screen_metadata(),
         "platforms": {},
     }
 
@@ -256,10 +378,12 @@ def main() -> None:
         side_output.mkdir()
         public_rows = []
         edits: Counter = Counter()
+        changed_records = 0
         required_forms: set[str] = set()
         native_forms = set(profiles[side]["native_emoji"])
         for public_number, source_index in enumerate(chosen, 1):
             cleaned, row_edits = mask_text(rows[side][source_index]["text"], native_forms, parse_emojis)
+            changed_records += int(bool(row_edits))
             edits.update(row_edits)
             public_rows.append({"id": f"{side}-{public_number:05d}", "role": "post", "text": cleaned})
             required_forms.update(
@@ -272,32 +396,53 @@ def main() -> None:
             for row in public_rows:
                 handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
 
-        image_mapping = convert_images(
-            source_root / "datasets" / side,
-            side_output / "emoji_images",
-            profiles[side],
-            required_forms,
-        )
-        profile = {
-            "schema_version": 1,
-            "name": f"{profiles[side]['platform_name']} 200-text public demonstration",
-            "platform": profiles[side]["platform"],
-            "platform_name": profiles[side]["platform_name"],
-            "native_emoji": sorted(required_forms),
-            "native_emoji_images": image_mapping,
-            "synthetic": False,
-        }
-        profile_path = side_output / "profile.json"
-        profile_path.write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if args.rescreen:
+            source = source_root / "datasets" / side
+            profile_path = side_output / "profile.json"
+            shutil.copyfile(source / "profile.json", profile_path)
+            image_mapping = profiles[side]["native_emoji_images"]
+            if set(image_mapping) != required_forms:
+                raise ValueError(f"Unexpected platform emoji inventory for {side}")
+            for relative in set(image_mapping.values()):
+                if not regex.fullmatch(r"emoji_images/[0-9a-f]{24}\.png", relative):
+                    raise ValueError("Unexpected image path")
+                (side_output / "emoji_images").mkdir(exist_ok=True)
+                shutil.copyfile(source / relative, side_output / relative)
+        else:
+            image_mapping = convert_images(
+                source_root / "datasets" / side,
+                side_output / "emoji_images",
+                profiles[side],
+                required_forms,
+            )
+            profile = {
+                "schema_version": 1,
+                "name": f"{profiles[side]['platform_name']} 200-text public demonstration",
+                "platform": profiles[side]["platform"],
+                "platform_name": profiles[side]["platform_name"],
+                "native_emoji": sorted(required_forms),
+                "native_emoji_images": image_mapping,
+                "synthetic": False,
+            }
+            profile_path = side_output / "profile.json"
+            profile_path.write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         manifest["platforms"][side] = {
             "records": len(public_rows),
             "records_sha256": sha256(records_path),
             "profile_sha256": sha256(profile_path),
             "privacy_edits": dict(sorted(edits.items())),
+            "records_masked_this_pass": changed_records,
+            "emoji_spans_sha256": emoji_digest(public_rows, native_forms, parse_emojis),
             "native_emoji_forms": len(required_forms),
             "image_files": len(set(image_mapping.values())),
             "image_format": "PNG",
         }
+
+        if args.rescreen:
+            prior = previous["platforms"][side]
+            totals = Counter(prior.get("previous_privacy_edits", {}))
+            totals.update(prior.get("privacy_edits", {}))
+            manifest["platforms"][side]["previous_privacy_edits"] = dict(totals)
 
     manifest_path = output / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
