@@ -6,16 +6,25 @@ thread context, frequency, position, structure, collocation, tokenization,
 and co-occurrence networks. Unicode emoji and platform-native emoji are
 indexed separately.
 
-The public repository contains a privacy-screened demonstration sample of
-200 Weibo texts and 200 RedNote texts. The texts are paired by total formal
-emoji count and are intended to demonstrate the software, not to represent
-either platform or its users.
+The software and synthetic examples are available under the
+[MIT License](LICENSE). The privacy-screened samples in
+[`datasets/`](datasets/README.md) contain 200 Weibo texts and 200 RedNote
+(Xiaohongshu) texts. A separate [Restricted Data License](datasets/DATA_LICENSE.md)
+applies to these samples. The texts are paired by total formal emoji count
+and do not represent either platform or its users.
 
 ## 中文说明
 
-本仓库提供本地运行的中文社交媒体 emoji 语料分析工具，以及经过再次隐私筛查的
-微博、小红书演示样本各 200 条。公开样本仅用于展示检索和分析流程，不是平台代表性
-样本，不应被用于用户画像、身份推断或联系原作者。
+本仓库提供可在本地运行的中文社交媒体 emoji 语料分析工具。软件源代码、使用文档
+及 [`app/demo/`](app/demo/) 中的合成示例采用 [MIT 许可证](LICENSE)。
+
+[`datasets/`](datasets/README.md) 中的微博和小红书真实语料各 200 条，均经过隐私筛查。
+样本按 emoji 总数配对，不能代表两个平台的整体情况。
+这些语料及配套资源适用单独的[限制性数据使用协议](datasets/DATA_LICENSE.md)。
+无需申请即可在本地用于 ECA 的非商业演示、测试和功能评估。如需使用样本开展独立研究、
+发表研究成果、再分发语料、将其并入其他语料库或用于 AI 模型训练、微调和评估，
+须事先[申请并取得研究团队的书面许可](datasets/DATA_LICENSE.md#requesting-permission)。
+禁止将语料用于商业用途、用户画像、身份识别或联系原作者。
 
 ## Interface preview
 
@@ -42,8 +51,8 @@ either platform or its users.
 - `PRIVACY.md`: release safeguards and the process for reporting residual
   identifying information.
 
-The full source corpora are not distributed. The associated paper is available
-as [arXiv:2612.07075](https://arxiv.org/abs/2612.07075).
+The full source corpora are not included in this repository. The associated
+paper is available as [arXiv:2612.07075](https://arxiv.org/abs/2612.07075).
 
 ## Install and run
 
@@ -90,11 +99,13 @@ user IDs, post IDs, timestamps, and structured location fields are not
 included. A second release-time filter masks detected URLs, email addresses,
 account identifiers, access tokens, identity-number patterns, phone numbers,
 street addresses, and account mentions. Automated masking cannot guarantee
-complete anonymization; see `PRIVACY.md` and `datasets/README.md` before use.
+complete anonymization. Read the [privacy guidance](PRIVACY.md) and
+[dataset notes](datasets/README.md) before use.
 
 ## Citation
 
-Use of this software requires citation of the associated paper:
+If you use EmojiCorpusAnalyzer (ECA) in your research, please cite the
+following paper.
 
 > Chuyue Zheng, Xiaodong Yang, and Bingkun Yu (2026). *EmojiCorpusAnalyzer
 > (ECA): An Index and Retrieval Workbench for Emoji in Chinese Social-Media
@@ -116,10 +127,31 @@ GitHub-compatible citation metadata is also provided in `CITATION.cff`.
 
 ## License
 
-Prior written approval is not required. The software may be used only for
-non-commercial academic research, non-commercial research analysis, and
-teaching. Every permitted use must cite the paper above. Commercial use is
-prohibited. See `LICENSE` for the complete terms.
+### Software
+
+The [MIT License](LICENSE) covers the ECA source code, software
+documentation and synthetic examples in [`app/demo/`](app/demo/).
+You may use, modify and distribute the software, including commercially,
+under the terms of that license. Citation is optional for software use.
+
+### Corpus data
+
+The MIT License excludes [`datasets/`](datasets/README.md). You may use
+the 400 public records and their accompanying resources locally for
+non-commercial demonstration, testing and evaluation of ECA.
+
+Independent research, publication of findings, redistribution, inclusion
+in other datasets and AI model training, fine-tuning or evaluation require
+prior written permission. Commercial use of the data is prohibited.
+See the [Restricted Data License](datasets/DATA_LICENSE.md) for the
+[request procedure](datasets/DATA_LICENSE.md#requesting-permission)
+and citation requirements for approved research. The team considers
+academic requests for the full corpora separately.
+
+### Third-party materials
+
+The original posts and platform emoji artwork remain subject to the
+rights of their respective holders, including when shown in screenshots.
 
 The DLUT Chinese Emotion Ontology is not bundled. The application only provides
 a local importer; obtain the resource from its official page and follow its
