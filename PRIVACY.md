@@ -2,18 +2,21 @@
 
 ## Release safeguards
 
-The public demonstration release:
+The public demonstration sample contains only new local record numbers,
+the role `post` and screened text. Source account IDs, post IDs, timestamps,
+structured locations and the source row mapping are excluded.
 
-- uses newly assigned sequential IDs;
-- excludes source user IDs, post IDs, timestamps, and structured locations;
-- masks detected URLs, emails, labelled accounts and access keys;
-- masks mobile, landline, identity-number, and payment-card-like patterns;
-- masks labelled and street-level addresses; and
-- replaces detected account mentions with `@用户`.
+The [masking rules](Corpus_Cleaning_and_Masking_Rules.md) cover visible
+mentions, account references, contact details, links, access keys,
+identity and payment card numbers, and labelled or street addresses.
+Additional checks cover numbers interrupted by emoji, self-introductions,
+source credits and selected nickname patterns. The [manifest](datasets/manifest.json)
+records aggregate edit counts and checksums.
 
-The exact rules and release counts are recorded in `datasets/manifest.json`.
-Natural-language anonymization is imperfect, so this repository does not claim
-that every text is anonymous in every external-data environment.
+The sample retains natural wording, topics, emoji, some place names
+and references to public figures. Context or exact phrases can still
+identify a source. Automated checks and human review cannot guarantee
+anonymity. Do not try to identify or contact the original users.
 
 ## Reporting residual information or requesting removal
 
