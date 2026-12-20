@@ -1,6 +1,6 @@
 # Public Demonstration Datasets
 
-Release date: 2026-12-04.
+The sample was released on 4 December 2026 and screened again on 20 December 2026.
 
 > **Restricted data.** The software's MIT License excludes this directory.
 > You may use these samples locally for non-commercial demonstration,
@@ -22,11 +22,18 @@ not representative of either platform.
 Each JSONL row contains only a newly assigned local `id`, `role=post`, and
 `text`. Load a records file together with the profile in the same folder.
 
-`manifest.json` records the deterministic sampling method, fixed seed, selected
-parent-row positions, privacy edit counts, inventory sizes, asset counts, and
-SHA-256 checksums. The release method is documented in
-`../Corpus_Cleaning_and_Masking_Rules.md` and implemented in
-`../tools/build_public_sample.py`.
+The [manifest](manifest.json) gives the sampling method, seed, aggregate
+distribution of emoji counts, masking counts, inventory sizes and checksums.
+The release omits the mapping to source rows. A separate digest covers
+the form, class and start and end offsets of every formal emoji in record order.
+
+The second review kept all 400 records in place. Existing `@用户` and `〈＊〉`
+markers remain. New masks use repeated `X` or `＊` characters of the same
+encoded width as the replaced text. These placeholders can affect word
+frequencies and should be excluded from lexical analyses.
+
+See the [masking rules](../Corpus_Cleaning_and_Masking_Rules.md),
+[builder](../tools/build_public_sample.py) and [verifier](../tools/verify_release.py).
 
 The two sides were sampled using the same parent-row positions and retain equal
 total formal emoji counts at each paired position. This construction supports a
